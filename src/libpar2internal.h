@@ -238,6 +238,21 @@ typedef unsigned int     size_t;
 #include "par1repairersourcefile.h"
 #include "par1repairer.h"
 
+#include <future>
+
+// Waits for any remaining valid futures before transfer buffers are freed on error exit.
+template <typename T, size_t N>
+struct FutureWaitGuard {
+  std::future<T> (&futures)[N];
+  ~FutureWaitGuard() {
+    for (size_t i = 0; i < N; ++i) {
+      if (futures[i].valid()) {
+        futures[i].wait();
+      }
+    }
+  }
+};
+
 #ifdef _WIN32
 #include "utf8.h"
 #endif

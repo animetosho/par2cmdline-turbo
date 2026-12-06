@@ -771,6 +771,7 @@ bool Par2Creator::ProcessData(u64 blockoffset, size_t blocklength, ProgressMeter
 
   // For tracking input buffer availability
   std::future<void> bufferavail[NUM_TRANSFER_BUFFERS];
+  FutureWaitGuard<void, NUM_TRANSFER_BUFFERS> bufferavail_guard{bufferavail};
   u32 bufferindex = NUM_TRANSFER_BUFFERS - 1;
   // Set all input buffers to available
   for (i32 i = 0; i < NUM_TRANSFER_BUFFERS; i++)
@@ -854,6 +855,7 @@ bool Par2Creator::ProcessData(u64 blockoffset, size_t blocklength, ProgressMeter
   {
     // For output, we only need two transfer buffers
     std::future<bool> outbufavail[2];
+    FutureWaitGuard<bool, 2> outbufavail_guard{outbufavail};
     // Prepare first output
     outbufavail[0] = parpar.getOutput(0, transferbuffer);
 
