@@ -1632,7 +1632,7 @@ bool Par2Repairer::ScanDataFile(DiskFile                *diskfile,    // [in]
 
   // The last checksum for which all blocks were already found.
   // No checksum has more than 32 bits, so this means "none"
-  u64 usedcrc = ~(u64)0;
+  u64 foundcrc = ~(u64)0;
 
   // How far will we scan the file (1 byte at a time)
   // before skipping ahead looking for the next block
@@ -1679,7 +1679,7 @@ bool Par2Repairer::ScanDataFile(DiskFile                *diskfile,    // [in]
     bool duplicate;
 
     // Look for a match
-    const VerificationHashEntry *currententry = verificationhashtable.FindMatch(nextentry, sourcefile, filechecksummer, duplicate, usedcrc);
+    const VerificationHashEntry *currententry = verificationhashtable.FindMatch(nextentry, sourcefile, filechecksummer, duplicate, foundcrc);
 
     // Did we find a match
     if (currententry != 0)
