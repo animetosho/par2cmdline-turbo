@@ -1,0 +1,58 @@
+#!/bin/sh
+
+execdir="$PWD"
+
+# valgrind tests memory usage.
+# wine allow for windows testing on linux
+if [ -n "${PARVALGRINDOPTS+set}" ]
+then
+    PARBINARY="valgrind $PARVALGRINDOPTS $execdir/par2"
+elif [ "`which wine`" != "" ] && [ -f "$execdir/par2.exe" ]
+then
+    PARBINARY="wine $execdir/par2.exe"
+else
+    PARBINARY="$execdir/par2"
+fi
+
+if [ -z "$srcdir" ] || [ "." = "$srcdir" ]; then
+  srcdir="$PWD"
+  TESTDATA="$srcdir/tests"
+else
+  srcdir="$PWD/$srcdir"
+  TESTDATA="$srcdir/tests"
+fi
+
+TESTROOT="$PWD"
+
+testname=$(basename $0)
+rm -f "$testname.log"
+rm -rf "run$testname"
+
+mkdir "run$testname" && cd "run$testname" || { echo "ERROR: Could not change to test directory" ; exit 1; } >&2
+
+banner="repair a damaged file if one of its blocks is all zeros"
+dashes=`echo "$banner" | sed s/./-/g`
+echo $dashes
+echo $banner
+echo $dashes
+
+# 8 blocks of 1 MiB, the third one is empty.
+( dd bs=1048576 count=2 if=/dev/urandom
+  dd bs=1048576 count=1 if=/dev/zero
+  dd bs=1048576 count=5 if=/dev/urandom ) > myfile.dat
+cp myfile.dat myfile.dat.orig
+
+$PARBINARY c -s1048576 -c4 recovery myfile.dat || { echo "ERROR: Creating PAR 2.0 data failed" ; exit 1; } >&2
+
+# Only the first 4.5 MiB were downloaded, the rest is zeros. Computing the hash
+# of a block for each of these bytes would take more than an hour.
+( dd bs=524288 count=9 if=myfile.dat.orig
+  dd bs=524288 count=7 if=/dev/zero ) > myfile.dat
+
+$PARBINARY r recovery.par2 || { echo "ERROR: Repair of the damaged file failed" ; exit 1; } >&2
+cmp -s myfile.dat myfile.dat.orig || { echo "ERROR: Repaired file does not match the original" ; exit 1; } >&2
+
+cd "$TESTROOT"
+rm -rf "run$testname"
+
+exit 0
